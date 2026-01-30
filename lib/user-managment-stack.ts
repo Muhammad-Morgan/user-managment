@@ -5,9 +5,12 @@ import { Construct } from "constructs";
 import path from "path";
 import * as apigateway from "aws-cdk-lib/aws-apigatewayv2";
 import * as apigateway_integrations from "aws-cdk-lib/aws-apigatewayv2-integrations";
-
+import { UserManagementTable } from "./user-management-table";
+interface UserApiStackProps extends cdk.StackProps {
+  dynamodbStack: UserManagementTable;
+}
 export class UserManagmentStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+  constructor(scope: Construct, id: string, props: UserApiStackProps) {
     super(scope, id, props);
     // initiate userHandler Lambda
     const userHandler = new NodejsFunction(this, "UsersHandler", {
@@ -16,10 +19,10 @@ export class UserManagmentStack extends cdk.Stack {
       handler: "handler",
       functionName: `${this.stackName}-user-handler`,
       environment: {
-        // TABLE_NAME: props.dynamodbStack.usersTable.tableName,
+        TABLE_NAME: props.dynamodbStack.usersTable.tableName,
       },
     });
-    // props.dynamodbStack.usersTable.grantReadWriteData(userHandler);
+    props.dynamodbStack.usersTable.grantReadWriteData(userHandler);
     // set-up the api-gateway
     const httpApi = new apigateway.HttpApi(this, "UsersApi", {
       apiName: "Users API",
